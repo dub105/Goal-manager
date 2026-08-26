@@ -733,16 +733,24 @@ export default function GoalChart() {
 
   useEffect(() => {
     let cancelled = false;
-    (async () => {
+    const load = async () => {
       try {
         const res = await window.storage.get(STORAGE_KEY, false);
         if (!cancelled) setGoals(res ? JSON.parse(res.value) : []);
       } catch {
         if (!cancelled) setGoals([]);
       }
-    })();
+    };
+    load();
+    // Re-pull whenever the tab regains focus, so data saved from another
+    // device shows up without needing a full page reload.
+    const onVisible = () => {
+      if (document.visibilityState === "visible") load();
+    };
+    document.addEventListener("visibilitychange", onVisible);
     return () => {
       cancelled = true;
+      document.removeEventListener("visibilitychange", onVisible);
     };
   }, []);
 
